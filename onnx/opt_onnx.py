@@ -115,7 +115,8 @@ def parse_args():
 
     return args
 
-if __name__ == '__main__':
+
+def main():
     args = parse_args()
 
     # # inference
@@ -148,3 +149,7 @@ if __name__ == '__main__':
     # onnx_tool.model_profile(args.path, None, None) # pass file name
     # onnx_tool.model_profile(args.path, savenode='node_table.txt') # save profile table to txt file
     # onnx_tool.model_profile(args.path, savenode='node_table.csv') # save profile table to csv file
+
+
+if __name__ == '__main__':
+    main()

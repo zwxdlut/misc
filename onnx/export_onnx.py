@@ -13,7 +13,26 @@ import onnxruntime as ort
 
 from tqdm import tqdm
 
-def export(args):
+
+def parse_args():
+    import argparse
+    parser = argparse.ArgumentParser(description='PyTorch Classification Training')
+
+    parser.add_argument('--model', default='resnet18', help='model')
+    parser.add_argument('--path', default='./resnet18.pth', help='model path')
+    parser.add_argument('--batch-size', default=1, type=int)
+    parser.add_argument('--channel', default=3, type=int)
+    parser.add_argument('--width', default=84, type=int)
+    parser.add_argument('--height', default=84, type=int)
+
+    args = parser.parse_args()
+
+    return args
+
+
+def main():
+    args = parse_args()
+
     torch.set_grad_enabled(False)
 
     model = torchvision.models.__dict__[args.model]()
@@ -60,21 +79,6 @@ def export(args):
     np.testing.assert_allclose(torch_output.cpu().numpy(), outputs[0], rtol=1e-03, atol=1e-05)
     print("Exported model has been tested with ONNXRuntime, and the result looks good!")
 
-def parse_args():
-    import argparse
-    parser = argparse.ArgumentParser(description='PyTorch Classification Training')
-
-    parser.add_argument('--model', default='resnet18', help='model')
-    parser.add_argument('--path', default='./resnet18.pth', help='model path')
-    parser.add_argument('--batch-size', default=1, type=int)
-    parser.add_argument('--channel', default=3, type=int)
-    parser.add_argument('--width', default=84, type=int)
-    parser.add_argument('--height', default=84, type=int)
-
-    args = parser.parse_args()
-
-    return args
 
 if __name__ == '__main__':
-    args = parse_args()
-    export(args)
+    main()
