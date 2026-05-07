@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mxdataset_devkit"
-# version = "0.0.0"
+version = "0.0.0"
 dependencies = [
   "pyyaml",
   "requests",
@@ -35,7 +35,7 @@ classifiers = [
   "Programming Language :: Python :: 3",
   "Topic :: Software Development :: Libraries :: Python Modules"
 ]
-dynamic = ["version", "readme"]
+dynamic = ["readme"]
 
 # [project.optional-dependencies]
 # gui = ["PyQt5"]
@@ -63,10 +63,10 @@ migrate = "mxdataset.migration.migration:migrate"
 # [project.entry-points."spam.magical"]
 # tomatoes = "spam:main_tomatoes"
 
-# [tool.setuptools]
+[tool.setuptools]
 # packages = ["mypkg", "mypkg.subpkg1", "mypkg.subpkg2"]
-# package-dir = {"" = "src"}
-#     # directory containing all the packages (e.g.  src/mypkg1, src/mypkg2)
+# package-dir = {"" = "src"} # directory containing all the packages (e.g.  src/mypkg1, src/mypkg2)
+include-package-data = true
 
 [tool.setuptools.packages]
 find = {}  # Scanning implicit namespaces is active by default
@@ -87,6 +87,12 @@ find = {}  # Scanning implicit namespaces is active by default
 # exclude = ["my_package.tests*"]  # exclude packages matching these glob patterns (empty by default)
 # namespaces = false  # to disable scanning PEP 420 namespaces (true by default)
 
+[tool.setuptools.package-data]
+config = [
+  "*.yaml",
+  "*.yml"
+]
+
 [tool.setuptools.dynamic]
-version = {attr = "mxdataset.__version__"}  # any module attribute compatible with ast.literal_eval
+# version = {attr = "mxdataset.__version__"}  # any module attribute compatible with ast.literal_eval
 readme = {file = ["README.md"]}
