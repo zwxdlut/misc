@@ -33,38 +33,30 @@ void can_receive_thread(int32_t _canfd);
 void uart_receive_thread(int32_t _uartfd);
 /** @} */ // Threads
 
-void print_buffer(const char _prefix[], const uint32_t _id, const void *_buf, const size_t _size);
-
-int main(int argc, char *argv[])
+void print_buffer(const char *_prefix, const uint32_t _id, const void *_buf, const size_t _size)
 {
-	auto now = std::chrono::system_clock::now();
-	auto t_c = std::chrono::system_clock::to_time_t(now);
-    std::cout << "local: " 
-    		  << std::put_time(std::localtime(&t_c), "%F %T %Z") 
-    		  << std::endl;
-    std::cout << "timestamp: " 
-    		  << std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count() 
-    		  << std::endl;
+#if defined _UDEBUG
+    if (NULL == _buf || 0 == _size)
+    {
+        printf("%s: Buffer is null!\n", _prefix);
+    }
 
-	// initialize the devices
-	uint32_t can_filter[] = {0x328, 0x118, 0x15};
-	int32_t canfd = can_init(CAN_DEV_NAME, can_filter, sizeof(can_filter) / sizeof(uint32_t));
-	int32_t uartfd = uart_init(UART_DEV_NAME, 115200, 8, 'N', 1);
+    char str[4 * _size + strlen(_prefix) + 100];
+    uint8_t *buf = (uint8_t*)_buf;
+    
+    sprintf(str, "%s(0x%X,%ld): ", _prefix, _id, _size);
 
-	// create worker threads
-	std::thread t1(can_receive_thread, canfd);
-	std::thread t2(uart_receive_thread, uartfd);
+    for (size_t i = 0; i < _size; i++)
+    {
+        char s[10] = "";
 
-	// infinite loop
-	while (1) {}
+        sprintf(s, "%02X ", buf[i]);
+        strcat(str, s);
+    }
 
-	// de-initialize
-	t1.join();
-	t2.join();
-	close(canfd);
-	close(uartfd);
-
-	return 0;
+    strcat(str, "\n");
+    printf("%s", str);
+#endif
 }
 
 void can_receive_thread(int32_t _canfd)
@@ -153,28 +145,34 @@ void uart_receive_thread(int32_t _uartfd)
 	}
 }
 
-void print_buffer(const char _prefix[], const uint32_t _id, const void *_buf, const size_t _size)
+int main(int argc, char *argv[])
 {
-#if defined _UDEBUG
-if (NULL == _buf)
-    {
-        printf("%s: Buffer is null!\n", _prefix);
-    }
+	auto now = std::chrono::system_clock::now();
+	auto t_c = std::chrono::system_clock::to_time_t(now);
+    std::cout << "local: " 
+    		  << std::put_time(std::localtime(&t_c), "%F %T %Z") 
+    		  << std::endl;
+    std::cout << "timestamp: " 
+    		  << std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count() 
+    		  << std::endl;
 
-    char str[4 * _size + strlen(_prefix) + 100];
-    uint8_t *buf = (uint8_t*)_buf;
-    
-    sprintf(str, "%s(0x%X,%ld): ", _prefix, _id, _size);
+	// initialize the devices
+	uint32_t can_filter[] = {0x328, 0x118, 0x15};
+	int32_t canfd = can_init(CAN_DEV_NAME, can_filter, sizeof(can_filter) / sizeof(uint32_t));
+	int32_t uartfd = uart_init(UART_DEV_NAME, 115200, 8, 'N', 1);
 
-    for (size_t i = 0; i < _size; i++)
-    {
-        char s[10] = "";
+	// create worker threads
+	std::thread t1(can_receive_thread, canfd);
+	std::thread t2(uart_receive_thread, uartfd);
 
-        sprintf(s, "%02X ", buf[i]);
-        strcat(str, s);
-    }
+	// infinite loop
+	while (1) {}
 
-    strcat(str, "\n");
-	printf("%s", str);
-#endif
+	// de-initialize
+	t1.join();
+	t2.join();
+	close(canfd);
+	close(uartfd);
+
+	return 0;
 }

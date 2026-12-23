@@ -70,8 +70,8 @@ static inline double transform_lon(const double _x, const double _y)
 }
 
 // WGS84 转 GCJ-02
-// 参数：lat 纬度，lon 经度
-// 返回：GCJ-02 坐标
+// 参数: lat 纬度，lon 经度
+// 返回: GCJ-02 坐标
 inline void wgs84_to_gcj02(const double _wlat, const double _wlon, double &_glat, double &_glon) 
 {
     if (out_of_china(_wlat, _wlon)) 

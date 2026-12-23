@@ -7,8 +7,8 @@ s3_secret_access_key: null  # if null, use aws configure
 # migration config
 bucket: labeldata 
 prefix: annotation/tasks/data_202301
-migration_download_dir: /mnt/data/mxdata/minio
-migration_destination_dir: /mnt/data/mxdata/mxdataset
+migration_download_dir: /ext/data/mxdata/minio
+migration_destination_dir: /ext/data/mxdata/mxdataset
 
 # lakefs config
 lakefs_host: http://192.168.70.202:30495/api/v1
@@ -17,8 +17,8 @@ lakefs_password: null
 lakefs_repo: mxdataset
 lakefs_branch: main
 
-lakefs_upload_dir: /mnt/data/mxdata/mxdataset
-lakefs_download_dir: /mnt/data/mxdata/mxdataset-dist
+lakefs_upload_dir: /ext/data/mxdata/mxdataset
+lakefs_download_dir: /ext/data/mxdata/mxdataset-dist
 
 # categories
 categories:

@@ -2,6 +2,349 @@ import math
 from typing import List
 from pyproj import Transformer
 
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+# =========================================================
+# WGS84（经纬高） / end / enu <-> ECEF
+# =========================================================
+WGS84_A = 6378137.0                     # 长半轴
+WGS84_F = 1.0 / 298.257223563           # 扁率
+WGS84_E2 = WGS84_F * (2.0 - WGS84_F)    # 第一偏心率平方
+WGS84_B = WGS84_A * (1.0 - WGS84_F)     # 短半轴
+
+
+def lla_to_ecef(lat, lon, h):
+    """经纬高 -> ECEF
+
+    参数:
+        lat, lon: 纬度、经度 (deg)
+        h: 椭球高 (m)
+
+    返回:
+        X, Y, Z: ECEF 坐标 (m)
+    """
+    lat_rad = np.deg2rad(lat)
+    lon_rad = np.deg2rad(lon)
+    sin_lat = np.sin(lat_rad)
+    cos_lat = np.cos(lat_rad)
+    N = WGS84_A / np.sqrt(1.0 - WGS84_E2 * sin_lat**2)
+
+    X = (N + h) * cos_lat * np.cos(lon_rad)
+    Y = (N + h) * cos_lat * np.sin(lon_rad)
+    Z = (N * (1.0 - WGS84_E2) + h) * sin_lat
+    return np.array([X, Y, Z])
+
+
+def ecef_to_lla(X, Y, Z, max_iter=10, tol=1e-12):
+    """ECEF -> 经纬高
+
+    参数:
+        X, Y, Z: ECEF 坐标 (m)
+        max_iter: 纬度迭代最大次数
+        tol: 纬度迭代收敛阈值 (rad)
+
+    返回:
+        lat, lon: 纬度、经度 (deg)
+        h: 椭球高 (m)
+    """
+    lon = np.arctan2(Y, X)
+    p = np.hypot(X, Y)
+
+    # 极点附近特殊处理
+    if p < 1e-12:
+        lat = np.pi / 2 if Z >= 0 else -np.pi / 2
+        h = abs(Z) - WGS84_B
+        return lat, lon, h
+
+    lat = np.arctan2(Z, p * (1.0 - WGS84_E2))  # 初值
+
+    for _ in range(max_iter):
+        sin_lat = np.sin(lat)
+        N = WGS84_A / np.sqrt(1.0 - WGS84_E2 * sin_lat**2)
+        h = p / np.cos(lat) - N
+        lat_new = np.arctan2(Z, p * (1.0 - WGS84_E2 * N / (N + h)))
+
+        if abs(lat_new - lat) < tol:
+            lat = lat_new
+            break
+        lat = lat_new
+
+    sin_lat = np.sin(lat)
+    N = WGS84_A / np.sqrt(1.0 - WGS84_E2 * sin_lat**2)
+    h = p / np.cos(lat) - N
+    return np.rad2deg(lat), np.rad2deg(lon), h
+
+
+def enu_to_ecef(e, n, u, lat0, lon0, h0):
+    """ENU -> ECEF
+
+    参数:
+        e, n, u: ENU 坐标 (m)，分别为东、北、天
+        lat0, lon0, h0: 参考点经纬高 (deg, deg, m)
+
+    返回:
+        X, Y, Z: ECEF 坐标 (m)
+    """
+    origin = lla_to_ecef(lat0, lon0, h0)
+
+    lat0_rad = np.deg2rad(lat0)
+    lon0_rad = np.deg2rad(lon0)
+    sin_lat = np.sin(lat0_rad)
+    cos_lat = np.cos(lat0_rad)
+    sin_lon = np.sin(lon0_rad)
+    cos_lon = np.cos(lon0_rad)
+
+    # ENU 三个轴在 ECEF 中的方向
+    east  = np.array([-sin_lon,                cos_lon,                0.0])
+    north = np.array([-sin_lat * cos_lon,     -sin_lat * sin_lon,      cos_lat])
+    up    = np.array([ cos_lat * cos_lon,      cos_lat * sin_lon,      sin_lat])
+
+    R = np.column_stack((east, north, up))   # ENU -> ECEF
+    enu = np.array([e, n, u])
+    return origin + R @ enu
+
+
+def ecef_to_enu(X, Y, Z, lat0, lon0, h0):
+    """ECEF -> ENU
+
+    参数:
+        X, Y, Z: ECEF 坐标 (m)
+        lat0, lon0, h0: 参考点经纬高 (deg, deg, m)
+
+    返回:
+        e, n, u: ENU 坐标 (m)
+    """
+    origin = lla_to_ecef(lat0, lon0, h0)
+    diff = np.array([X, Y, Z]) - origin
+
+    lat0_rad = np.deg2rad(lat0)
+    lon0_rad = np.deg2rad(lon0)
+    sin_lat = np.sin(lat0_rad)
+    cos_lat = np.cos(lat0_rad)
+    sin_lon = np.sin(lon0_rad)
+    cos_lon = np.cos(lon0_rad)
+
+    # ENU 三个轴在 ECEF 中的方向
+    east  = np.array([-sin_lon,                cos_lon,                0.0])
+    north = np.array([-sin_lat * cos_lon,     -sin_lat * sin_lon,      cos_lat])
+    up    = np.array([ cos_lat * cos_lon,      cos_lat * sin_lon,      sin_lat])
+
+    e = diff @ east
+    n = diff @ north
+    u = diff @ up
+    return np.array([e, n, u])
+
+
+def ned_to_ecef(n, e, d, lat0, lon0, h0):
+    """NED -> ECEF
+
+    参数:
+        n, e, d: NED 坐标 (m)，分别为北、东、地
+        lat0, lon0, h0: 参考点经纬高 (deg, deg, m)
+
+    返回:
+        X, Y, Z: ECEF 坐标 (m)
+    """
+    origin = lla_to_ecef(lat0, lon0, h0)
+
+    lat0_rad = np.deg2rad(lat0)
+    lon0_rad = np.deg2rad(lon0)
+    sin_lat = np.sin(lat0_rad)
+    cos_lat = np.cos(lat0_rad)
+    sin_lon = np.sin(lon0_rad)
+    cos_lon = np.cos(lon0_rad)
+
+    # NED 三个轴在 ECEF 中的方向
+    north = np.array([-sin_lat * cos_lon,     -sin_lat * sin_lon,      cos_lat])
+    east  = np.array([-sin_lon,                cos_lon,                0.0])
+    down  = np.array([-cos_lat * cos_lon,     -cos_lat * sin_lon,     -sin_lat])
+
+    R = np.column_stack((north, east, down))   # NED -> ECEF
+    ned = np.array([n, e, d])
+    return origin + R @ ned
+
+
+def ecef_to_ned(X, Y, Z, lat0, lon0, h0):
+    """ECEF -> NED
+
+    参数:
+        X, Y, Z: ECEF 坐标 (m)
+        lat0, lon0, h0: 参考点经纬高 (deg, deg, m)
+
+    返回:
+        n, e, d: NED 坐标 (m)，分别为北、东、地
+    """
+    origin = lla_to_ecef(lat0, lon0, h0)
+    diff = np.array([X, Y, Z]) - origin
+
+    lat0_rad = np.deg2rad(lat0)
+    lon0_rad = np.deg2rad(lon0)
+    sin_lat = np.sin(lat0_rad)
+    cos_lat = np.cos(lat0_rad)
+    sin_lon = np.sin(lon0_rad)
+    cos_lon = np.cos(lon0_rad)
+
+    # NED 三个轴在 ECEF 中的方向
+    north = np.array([-sin_lat * cos_lon,     -sin_lat * sin_lon,      cos_lat])
+    east  = np.array([-sin_lon,                cos_lon,                0.0])
+    down  = np.array([-cos_lat * cos_lon,     -cos_lat * sin_lon,     -sin_lat])
+
+    n = diff @ north
+    e = diff @ east
+    d = diff @ down
+    return np.array([n, e, d])
+
+
+def enu_to_lla(e, n, u, lat0, lon0, h0=0.0):
+    """
+    ENU(东,北,天) -> WGS84(纬度°, 经度°, 大地高 m)
+
+    参数
+    ----
+    e, n, u : float
+        ENU 坐标，单位米
+    lat0_deg, lon0_deg : float
+        ENU 原点的 WGS84 纬度、经度，单位度
+    h0 : float
+        ENU 原点的大地高，单位米。若未知可设 0。
+
+    返回
+    ----
+    lat_deg, lon_deg, h : float
+        WGS84 纬度、经度（度）与大地高（米）
+    """
+
+    X, Y, Z = enu_to_ecef(e, n, u, lat0, lon0, h0)
+    lat, lon, h = ecef_to_lla(X, Y, Z)
+
+    return lat, lon, h
+
+
+def R_ned_to_ecef(lat_deg, lon_deg):
+    """NED -> ECEF 旋转矩阵，列向量为 N,E,D 在 ECEF 下的表示"""
+    lat = np.deg2rad(lat_deg)
+    lon = np.deg2rad(lon_deg)
+
+    sin_lat, cos_lat = np.sin(lat), np.cos(lat)
+    sin_lon, cos_lon = np.sin(lon), np.cos(lon)
+
+    north = np.array([-sin_lat * cos_lon, -sin_lat * sin_lon, cos_lat])
+    east  = np.array([-sin_lon, cos_lon, 0.0])
+    down  = np.array([-cos_lat * cos_lon, -cos_lat * sin_lon, -sin_lat])
+
+    return np.column_stack((north, east, down))
+
+
+def R_enu_to_ecef(lat_deg, lon_deg):
+    """ENU -> ECEF 旋转矩阵，列向量为 E,N,U 在 ECEF 下的表示"""
+    lat = np.deg2rad(lat_deg)
+    lon = np.deg2rad(lon_deg)
+
+    sin_lat, cos_lat = np.sin(lat), np.cos(lat)
+    sin_lon, cos_lon = np.sin(lon), np.cos(lon)
+
+    east  = np.array([-sin_lon, cos_lon, 0.0])
+    north = np.array([-sin_lat * cos_lon, -sin_lat * sin_lon, cos_lat])
+    up    = np.array([cos_lat * cos_lon, cos_lat * sin_lon, sin_lat])
+
+    return np.column_stack((east, north, up))
+
+
+# =========================================================
+# 旋转矩阵 <-> 欧拉角
+# =========================================================
+def R_ned_gb_to_euler(R_ned_gb):
+    """
+    从 云台 (X前, Y右, Z下) -> NED 的旋转矩阵提取 Roll, Pitch, Yaw。
+    旋转顺序：Yaw(Z) -> Pitch(Y) -> Roll(X)
+    """
+    R = np.asarray(R_ned_gb)
+    # R = R_z(yaw) @ R_y(pitch) @ R_x(roll)
+    pitch = -np.arcsin(np.clip(R[2, 0], -1.0, 1.0))
+    if np.abs(np.cos(pitch)) > 1e-6:
+        roll = np.arctan2(R[2, 1], R[2, 2])
+        yaw  = np.arctan2(R[1, 0], R[0, 0])
+    else:
+        # 万向节死锁（Pitch = ±90°）
+        roll = 0.0
+        yaw = np.arctan2(-R[0, 1], R[1, 1])
+
+    yaw_deg   = np.degrees(yaw) % 360
+    pitch_deg = np.degrees(pitch)
+    roll_deg  = np.degrees(roll)
+
+    return yaw_deg, pitch_deg, roll_deg
+
+
+def euler_to_R_ned_gb(yaw, pitch, roll):
+    """
+    云台 -> NED 旋转矩阵。
+    约定：
+        NED: x=North, y=East, z=Down
+        roll 绕 x，pitch 绕 y，yaw 绕 z
+        R = Rz(yaw) @ Ry(pitch) @ Rx(roll)
+    """
+    # 角度转弧度
+    yaw, pitch, roll = np.deg2rad([yaw, pitch, roll])
+    
+    R_x = np.array([
+        [1, 0, 0],
+        [0, np.cos(roll), -np.sin(roll)],
+        [0, np.sin(roll),  np.cos(roll)]
+    ])
+    R_y = np.array([
+        [ np.cos(pitch), 0, np.sin(pitch)],
+        [0, 1, 0],
+        [-np.sin(pitch), 0, np.cos(pitch)]
+    ])
+    R_z = np.array([
+        [np.cos(yaw), -np.sin(yaw), 0],
+        [np.sin(yaw),  np.cos(yaw), 0],
+        [0, 0, 1]
+    ])
+
+    return R_z @ R_y @ R_x
+
+
+def camera_origin_in_enu(rvec, t):
+    """
+    已知 ENU->相机 的旋转向量和平移向量，求相机原点在 ENU 下的坐标。
+
+    参数:
+        rvec: (3,) 旋转向量（弧度）
+        t: (3,) 平移向量，满足 p_cam = R @ p_enu + t
+
+    返回:
+        C_enu: (3,) 相机坐标系原点在 ENU 下的坐标
+    """
+    rvec = np.asarray(rvec, dtype=float).reshape(3)
+    t = np.asarray(t, dtype=float).reshape(3)
+
+    # 旋转向量 -> 旋转矩阵
+    R = Rotation.from_rotvec(rvec).as_matrix()   # (3,3)
+
+    # 相机原点在 ENU 下: C = -R^T @ t
+    C_enu = -R.T @ t
+    return C_enu
+
+
+# 地表距离
+def haversine(lat1, lon1, lat2, lon2, R=6371008.8):
+    """输入度，返回米。R 为平均地球半径"""
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi  = math.radians(lat2 - lat1)
+    dlam  = math.radians(lon2 - lon1)
+
+    a = math.sin(dphi/2)**2 + math.cos(phi1)*math.cos(phi2)*math.sin(dlam/2)**2
+    return 2 * R * math.asin(math.sqrt(a))
+
+
+# 直线距离
+def dist_ecef(lat1, lon1, h1, lat2, lon2, h2):
+    return np.linalg.norm(lla_to_ecef(lat1, lon1, h1)
+                        - lla_to_ecef(lat2, lon2, h2))
+
 
 """
 https://juejin.cn/post/7248480842022977597

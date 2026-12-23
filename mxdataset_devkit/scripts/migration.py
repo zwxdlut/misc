@@ -4,6 +4,9 @@ import sys
 project_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, project_dir)
 
+import argparse
+from collections.abc import Sequence
+
 from mxdataset.migration.migration import migrate  # noqa: E402
 from mxdataset.migration.migration import download_files  # noqa: E402
 from mxdataset.migration.migration import transform_files  # noqa: E402
@@ -82,9 +85,7 @@ def add_transform_parser(subparsers):
         "--output_dir", help="the output directory")
 
 
-def parse_args():
-    import argparse
-
+def parse_args(argv: Sequence[str] | None = None):
     parser = argparse.ArgumentParser(
         description='Migrate images and annotation files to mxdataset.')
 
@@ -98,13 +99,15 @@ def parse_args():
     return args
 
 
-def main():
-    args = parse_args()
+def main(argv: Sequence[str] | None = None) -> int:
+    args = parse_args(argv)
 
     if args.task is None:
         migrate()
     else:
         eval(args.task)(args)
+    
+    return 0
 
 
 if "__main__" == __name__:

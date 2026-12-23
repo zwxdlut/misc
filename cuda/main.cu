@@ -130,7 +130,6 @@ void matrix_muti()
     // 执行kernel
     matMulKernel << < gridSize, blockSize >> >(A, B, C);
 
-
     // 同步device 保证结果能正确访问
     cudaDeviceSynchronize();
     // 检查执行结果

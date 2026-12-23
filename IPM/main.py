@@ -30,7 +30,7 @@ def parser_config(name):
     import yaml
 
     cwd = os.path.dirname(os.path.abspath(__file__))
-    with open(os.path.join(cwd, "config", name)) as file:
+    with open(os.path.join(cwd, "configs", name)) as file:
         cfg = yaml.safe_load(file)
 
     return cfg

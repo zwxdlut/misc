@@ -51,7 +51,7 @@ import mxdataset
 Migrate images and annotation files to mxdataset.
 
 ```
-python tools/migration.py
+python scripts/migration.py
 ```
 
 The excution parameters are configured in mxdataset.yaml. This has two steps: download; transform. You can run it step by step.
@@ -61,7 +61,7 @@ The excution parameters are configured in mxdataset.yaml. This has two steps: do
 Download images and annotation files from s3 storage.
 
 ```
-python tools/migration.py download [--bucket ${BUCKET_NAME}] [--prefix ${PATH_PREFIX}] [--dst_dir ${DST_DIR}]
+python scripts/migration.py download [--bucket ${BUCKET_NAME}] [--prefix ${PATH_PREFIX}] [--dst_dir ${DST_DIR}]
 ```
 
 - --bucket: the bucket to download from, None for migrating all buckets
@@ -73,7 +73,7 @@ python tools/migration.py download [--bucket ${BUCKET_NAME}] [--prefix ${PATH_PR
 Transform the images and annotation files to mxdataset.
 
 ```
-python tools/migration.py transform ${--input_dir {INPUT_DIR}} [--output_dir ${OUTPUT_DIR}]
+python scripts/migration.py transform ${--input_dir {INPUT_DIR}} [--output_dir ${OUTPUT_DIR}]
 ```
 
 - --input_dir: the input directory
@@ -90,7 +90,7 @@ Manage mxdataset by lakefs.
 Create branch.
 
 ```
-python tools/mxlakefs.py branch [--create ${BRANCH_NAME}] [--source ${SOURCE_BRANCH}]
+python scripts/mxlakefs.py branch [--create ${BRANCH_NAME}] [--source ${SOURCE_BRANCH}]
 ```
 
 - --create: the branch to create
@@ -99,7 +99,7 @@ python tools/mxlakefs.py branch [--create ${BRANCH_NAME}] [--source ${SOURCE_BRA
 Delete branch.
 
 ```
-python tools/mxlakefs.py branch [--delete ${BRANCH_NAME}]
+python scripts/mxlakefs.py branch [--delete ${BRANCH_NAME}]
 ```
 
 - --delete: the branch to delete
@@ -107,7 +107,7 @@ python tools/mxlakefs.py branch [--delete ${BRANCH_NAME}]
 List branches.
 
 ```
-python tools/mxlakefs.py branch [--list ${BRANCH_NAME}]
+python scripts/mxlakefs.py branch [--list ${BRANCH_NAME}]
 ```
 
 - --list: the branch to list or list all branches without --list.
@@ -117,7 +117,7 @@ python tools/mxlakefs.py branch [--list ${BRANCH_NAME}]
 Create tag.
 
 ```
-python tools/mxlakefs.py tag [--create ${TAG_NAME}] [--branch ${BRANCH_NAME}]
+python scripts/mxlakefs.py tag [--create ${TAG_NAME}] [--branch ${BRANCH_NAME}]
 ```
 
 - --create: the tag to create
@@ -126,7 +126,7 @@ python tools/mxlakefs.py tag [--create ${TAG_NAME}] [--branch ${BRANCH_NAME}]
 Delete tag.
 
 ```
-python tools/mxlakefs.py tag [--delete ${TAG_NAME}]
+python scripts/mxlakefs.py tag [--delete ${TAG_NAME}]
 ```
 
 - --delete: the tag to delete
@@ -134,7 +134,7 @@ python tools/mxlakefs.py tag [--delete ${TAG_NAME}]
 List tags.
 
 ```
-python tools/mxlakefs.py tag [--list ${TAG_NAME}]
+python scripts/mxlakefs.py tag [--list ${TAG_NAME}]
 ```
 
 - --list: the tag to list or list all tags without --list.
@@ -142,7 +142,7 @@ python tools/mxlakefs.py tag [--list ${TAG_NAME}]
 **Upload**
 
 ```
-python tools/mxlakefs.py upload [--root_dir ${ROOT_DIR}] [--branch ${BRANCH_NAME}]
+python scripts/mxlakefs.py upload [--root_dir ${ROOT_DIR}] [--branch ${BRANCH_NAME}]
 ```
 
 - --root_dir: the root directory from which to upload
@@ -153,7 +153,7 @@ If the parameters above are not specified, it will use those in the config file 
 **Download**
 
 ```
-python tools/mxlakefs.py download [--root_dir ${ROOT_DIR}] [--branch ${BRANCH_NAME}]
+python scripts/mxlakefs.py download [--root_dir ${ROOT_DIR}] [--branch ${BRANCH_NAME}]
 ```
 
 - --root_dir: the root directory to which to download
@@ -166,7 +166,7 @@ If the parameters above are not specified, it will use those in the config file 
 Delete objects.
 
 ```
-python tools/mxlakefs.py object [--delete ${BRANCH_NAME}] [--prefix ${PATH_PREFIX}]
+python scripts/mxlakefs.py object [--delete ${BRANCH_NAME}] [--prefix ${PATH_PREFIX}]
 ```
 
 - --delete: the branch on which to delete objects
@@ -175,7 +175,7 @@ python tools/mxlakefs.py object [--delete ${BRANCH_NAME}] [--prefix ${PATH_PREFI
 List objects.
 
 ```
-python tools/mxlakefs.py object [--list ${BRANCH_NAME}] [--prefix ${PATH_PREFIX}]
+python scripts/mxlakefs.py object [--list ${BRANCH_NAME}] [--prefix ${PATH_PREFIX}]
 ```
 
 - --list: the branch on which to list objects, if not specified, it will use that in config file "mxdataset.yaml"
@@ -184,7 +184,7 @@ python tools/mxlakefs.py object [--list ${BRANCH_NAME}] [--prefix ${PATH_PREFIX}
 **Commit**
 
 ```
-python tools/mxlakefs.py commit -m ${MSG} [--branch ${BRANCH_NAME}]
+python scripts/mxlakefs.py commit -m ${MSG} [--branch ${BRANCH_NAME}]
 ```
 
 - -m, --msg: the commit message

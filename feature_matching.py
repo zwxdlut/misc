@@ -7,11 +7,11 @@ import cv2
 from typing import Tuple, List, Optional, Dict
 from scipy.optimize import minimize
 
-IMAGE_DIR = "/mnt/data/lecheng/images/20251124100530547"
-OUTPUT_DIR = "/mnt/data/lecheng/keypoints/20251124100530547"
+IMAGE_DIR = "/ext/data/lecheng/images/20251124100530547"
+OUTPUT_DIR = "/ext/data/lecheng/keypoints/20251124100530547"
 
-IMAGE_DIR_2 = "/mnt/data/lecheng/images/20251124100530547_nonkey"
-OUTPUT_DIR_2 = "/mnt/data/lecheng/keypoints/20251124100530547_nonkey"
+IMAGE_DIR_2 = "/ext/data/lecheng/images/20251124100530547_nonkey"
+OUTPUT_DIR_2 = "/ext/data/lecheng/keypoints/20251124100530547_nonkey"
 
 # 最佳实践建议
 

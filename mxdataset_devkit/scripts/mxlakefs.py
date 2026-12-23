@@ -4,6 +4,9 @@ import sys
 project_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, project_dir)
 
+import argparse
+from collections.abc import Sequence
+
 from mxdataset.mxdataset import LakeStorage  # noqa: E402
 from mxdataset.mxdataset import MXDatasetWriter  # noqa: E402
 from mxdataset.mxdataset import MXDatasetReader  # noqa: E402
@@ -199,9 +202,7 @@ def add_commit_parser(subparsers):
         "--branch", help="the branch to which to commit")
 
 
-def parse_args():
-    import argparse
-
+def parse_args(argv: Sequence[str] | None = None):
     parser = argparse.ArgumentParser(
         description='Lakefs tool.')
 
@@ -213,12 +214,12 @@ def parse_args():
     add_download_parser(subparsers)
     add_object_parser(subparsers)
     add_commit_parser(subparsers)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     return args
 
 
-def main():
+def main(argv: Sequence[str] | None = None) -> int:
     cfg = parser_config()
 
     # # debug
@@ -246,8 +247,10 @@ def main():
     # lakestore.commit("test", "main")
     # os.remove("./mxdataset_.yaml")
 
-    args = parse_args()
+    args = parse_args(argv)
     eval(args.task)(args, cfg)
+
+    return 0
 
 
 if "__main__" == __name__:

@@ -1,5 +1,4 @@
 # general
-obj/
 build/
 output/
 .vscode/
@@ -18,5 +17,6 @@ devel/
 ros/src/CMakeLists.txt
 
 # models
+*.pt
 *.pth
 *.onnx
